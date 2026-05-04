@@ -7,10 +7,6 @@ import json
 from datetime import datetime
 from werkzeug.security import generate_password_hash, check_password_hash
 
-import mimetypes
-mimetypes.add_type("application/javascript", ".js")
-mimetypes.add_type("text/css", ".css")
-
 app = Flask(__name__)
 app.secret_key = 'super_secret_key_change_in_production'
 CORS(app)
@@ -23,7 +19,7 @@ def add_security_headers(response):
     response.headers['Content-Security-Policy'] = "default-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://fonts.gstatic.com;"
     return response
 
-DB_PATH = os.environ.get('DB_PATH', '/tmp/figuritas.db')
+DB_PATH = 'figuritas.db'
 ADMIN_EMAIL = 'facusanlucas@gmail.com'
 
 # ── Stickers list for World Cup 2026 ─────────────────────────────────────────
@@ -178,68 +174,20 @@ TEAM_CODES = {
     "Nueva Zelanda": "NZL"
 }
 
-REAL_PLAYERS = {
-    'Argentina': ['', 'Escudo AFA', 'E. Martínez', 'F. Armani', 'N. Molina', 'C. Romero', 'N. Otamendi', 'L. Martínez Quarta', 'N. Tagliafico', 'R. De Paul', 'E. Fernández', 'A. Mac Allister', 'G. Lo Celso', 'Foto de Equipo', 'L. Paredes', 'L. Messi', 'J. Álvarez', 'L. Martínez', 'A. Garnacho', 'N. González', 'P. Dybala'],
-    'Brasil': ['', 'Escudo CBF', 'Alisson', 'Ederson', 'Danilo', 'Marquinhos', 'Gabriel Magalhães', 'Éder Militão', 'Guilherme Arana', 'Bruno Guimarães', 'Lucas Paquetá', 'Douglas Luiz', 'Casemiro', 'Foto de Equipo', 'Vinícius Júnior', 'Rodrygo', 'Raphinha', 'Gabriel Martinelli', 'Richarlison', 'Endrick', 'Savinho'],
-    'Colombia': ["", "Escudo FCF", "C. Vargas", "D. Ospina", "D. Sánchez", "C. Cuesta", "Y. Mina", "D. Muñoz", "J. Mojica", "J. Lerma", "R. Ríos", "M. Uribe", "K. Castaño", "Foto de Equipo", "J. Arias", "J. Rodríguez", "L. Díaz", "R. Borré", "J. Córdoba", "L. Sinisterra", "J. Quintero"],
-    'Ecuador': ["", "Escudo FEF", "A. Domínguez", "H. Galíndez", "P. Hincapié", "F. Torres", "W. Pacho", "A. Preciado", "P. Estupiñán", "M. Caicedo", "C. Gruezo", "A. Franco", "K. Páez", "Foto de Equipo", "J. Cifuentes", "J. Sarmiento", "E. Valencia", "K. Rodríguez", "J. Yeboah", "A. Mena", "C. Ortiz"],
-    'Paraguay': ["", "Escudo APF", "C. Coronel", "R. Fernández", "G. Gómez", "F. Balbuena", "O. Alderete", "J. Alonso", "M. Espinoza", "M. Villasanti", "A. Cubas", "D. Gómez", "R. Rojas", "Foto de Equipo", "M. Almirón", "J. Enciso", "R. Sosa", "A. Sanabria", "A. Bareiro", "D. González", "H. Martínez"],
-    'Uruguay': ['', 'Escudo AUF', 'S. Rochet', 'F. Muslera', 'R. Araujo', 'J. Giménez', 'M. Olivera', 'M. Viña', 'N. Nández', 'F. Valverde', 'R. Bentancur', 'N. De la Cruz', 'M. Ugarte', 'Foto de Equipo', 'G. De Arrascaeta', 'D. Núñez', 'L. Suárez', 'F. Pellistri', 'M. Araújo', 'B. Rodríguez', 'C. Olivera'],
-    'Austria': ["", "Escudo Austria", "P. Pentz", "M. Hedl", "D. Alaba", "K. Danso", "P. Lienhart", "S. Posch", "M. Wöber", "K. Laimer", "C. Baumgartner", "M. Sabitzer", "F. Grillitsch", "Foto de Equipo", "M. Gregoritsch", "P. Wimmer", "M. Arnautović", "S. Weimann", "A. Adamu", "P. Lainer", "R. Querfeld"],
-    'Bélgica': ["", "Escudo RBFA", "K. Casteels", "T. Kaminski", "J. Vertonghen", "W. Faes", "Z. Debast", "T. Castagne", "A. Theate", "A. Onana", "Y. Tielemans", "K. De Bruyne", "O. Mangala", "Foto de Equipo", "A. Vranckx", "J. Doku", "R. Lukaku", "L. Trossard", "J. Bakayoko", "D. Lukebakio", "C. De Ketelaere"],
-    'Bosnia y Herzegovina': ["", "Escudo Bosnia y Herzegovina", "I. Pirić", "A. Šehić", "S. Kolasinac", "H. Hajradinović", "A. Belamić", "N. Milenkovic", "D. Zlatan", "M. Pjanić", "E. Džeko", "S. Kovačević", "R. Gigović", "Foto de Equipo", "L. Ahmedhodzić", "S. Šunjić", "E. Tahirović", "D. Husić", "A. Dupovac", "S. Prevljak", "N. Drkusić"],
-    'Croacia': ["", "Escudo HNS", "D. Livaković", "I. Ivušić", "J. Gvardiol", "J. Šutalo", "M. Erlić", "J. Juranović", "B. Sosa", "L. Modrić", "M. Kovačić", "M. Brozović", "M. Pašalić", "Foto de Equipo", "L. Majer", "L. Sučić", "A. Kramarić", "B. Petković", "I. Perišić", "M. Pjaca", "A. Budimir"],
-    'Chequia': ["", "Escudo Chequia", "J. Staněk", "M. Kovář", "T. Souček", "L. Červiček", "D. Jurásek", "O. Čelůstka", "T. Vlček", "A. Barák", "P. Šulc", "L. Sadílek", "M. Fila", "Foto de Equipo", "A. Hlozek", "V. Jurečka", "M. Kuchta", "J. Chytil", "P. Ševčík", "O. Lingr", "P. Vydra"],
-    'Inglaterra': ['', 'Escudo FA', 'J. Pickford', 'A. Ramsdale', 'K. Walker', 'John Stones', 'H. Maguire', 'L. Shaw', 'K. Trippier', 'D. Rice', 'J. Bellingham', 'P. Foden', 'B. Saka', 'Foto de Equipo', 'J. Grealish', 'T. Alexander-Arnold', 'H. Kane', 'O. Watkins', 'M. Rashford', 'C. Palmer', 'A. Gordon'],
-    'Francia': ['', 'Escudo FFF', 'M. Maignan', 'A. Areola', 'T. Hernández', 'D. Upamecano', 'I. Konaté', 'W. Saliba', 'J. Koundé', 'A. Tchouaméni', 'E. Camavinga', 'A. Rabiot', 'W. Zaïre-Emery', 'Foto de Equipo', 'K. Mbappé', 'A. Griezmann', 'O. Dembélé', 'M. Thuram', 'K. Coman', 'R. Kolo Muani', 'B. Barcola'],
-    'Alemania': ["", "Escudo DFB", "M. Neuer", "M. ter Stegen", "A. Rüdiger", "N. Schlotterbeck", "J. Tah", "D. Raum", "J. Kimmich", "I. Gündoğan", "T. Kroos", "J. Musiala", "F. Wirtz", "Foto de Equipo", "L. Sané", "K. Havertz", "N. Füllkrug", "S. Gnabry", "T. Müller", "R. Andrich", "B. Henrichs"],
-    'Países Bajos': ["", "Escudo KNVB", "B. Verbruggen", "M. Flekken", "V. van Dijk", "N. Aké", "S. de Vrij", "M. de Ligt", "D. Dumfries", "F. de Jong", "T. Reijnders", "J. Schouten", "X. Simons", "Foto de Equipo", "C. Gakpo", "M. Depay", "W. Weghorst", "D. Malen", "S. Bergwijn", "J. Veerman", "L. Geertruida"],
-    'Noruega': ["", "Escudo Noruega", "Ø. Nyland", "J. Hitz", "K. Ajer", "L. Sørensen", "B. Meling", "S. Strandberg", "J. Ryerson", "M. Ødegaard", "S. Berge", "P.A. Aas", "F. Aursnes", "Foto de Equipo", "A. Sørloth", "E. Haaland", "O.J. Hasund", "A. Thorstvedt", "J. Odegård", "R. Hauge", "N. Aamodt Nusa"],
-    'Portugal': ["", "Escudo FPF", "D. Costa", "R. Patrício", "R. Dias", "Pepe", "G. Inácio", "J. Cancelo", "N. Mendes", "D. Dalot", "B. Fernandes", "Vitinha", "J. Palhinha", "Foto de Equipo", "R. Neves", "B. Silva", "R. Leão", "C. Ronaldo", "J. Félix", "D. Jota", "G. Ramos"],
-    'Escocia': ["", "Escudo Escocia", "A. Gunn", "C. Gordon", "A. Robertson", "G. Hanley", "J. Hendry", "N. Patterson", "R. McKenna", "C. McGregor", "S. McTominay", "B. Gilmour", "J. McGinn", "Foto de Equipo", "L. Ferguson", "R. Christie", "C. Adams", "K. Nisbet", "S. Armstrong", "J. Shankland", "R. Jack"],
-    'España': ['', 'Escudo RFEF', 'U. Simón', 'D. Raya', 'D. Carvajal', 'R. Le Normand', 'A. Laporte', 'P. Torres', 'A. Grimaldo', 'Rodri', 'Pedri', 'Gavi', 'F. Ruiz', 'Foto de Equipo', 'L. Yamal', 'A. Morata', 'N. Williams', 'D. Olmo', 'M. Oyarzabal', 'F. Torres', 'Joselu'],
-    'Suecia': ["", "Escudo SvFF", "R. Olsen", "V. Johansson", "V. Lindelöf", "I. Hien", "C. Starfelt", "E. Krafth", "L. Augustinsson", "H. Ekdal", "M. Svanberg", "J. Cajuste", "S. Gustafson", "Foto de Equipo", "E. Forsberg", "D. Kulusevski", "A. Elanga", "J. Karlsson", "A. Isak", "V. Gyökeres", "R. Quaison"],
-    'Suiza': ["", "Escudo Suiza", "Y. Sommer", "P. Mvogo", "M. Akanji", "F. Schär", "S. Widmer", "R. Rodríguez", "E. Steffen", "G. Xhaka", "R. Freuler", "D. Zakaria", "V. Vargas", "Foto de Equipo", "X. Shaqiri", "H. Seferovic", "B. Embolo", "N. Okafor", "D. Ndoye", "Z. Amdouni", "S. Duah"],
-    'Turquía': ["", "Escudo TFF", "U. Çakır", "M. Günok", "C. Söyüncü", "M. Demiral", "O. Kabak", "F. Kadıoğlu", "Z. Çelik", "H. Çalhanoğlu", "S. Özcan", "I. Yüksek", "O. Kökçü", "Foto de Equipo", "A. Güler", "K. Aktürkoğlu", "I. Kahveci", "B. Yılmaz", "K. Yıldız", "C. Tosun", "E. Ünal"],
-    'Canadá': ["", "Escudo CSA", "M. Crépeau", "D. St. Clair", "A. Davies", "A. Johnston", "D. Cornelius", "K. Miller", "M. Bombito", "S. Eustáquio", "I. Koné", "J. Osorio", "S. Piette", "Foto de Equipo", "T. Buchanan", "L. Millar", "J. David", "C. Larin", "T. Bair", "J. Shaffelburg", "A. Ahmed"],
-    'México': ['', 'Escudo FMF', 'G. Ochoa', 'L. Malagón', 'J. Sánchez', 'C. Montes', 'J. Vásquez', 'J. Gallardo', 'E. Álvarez', 'L. Romo', 'L. Chávez', 'O. Pineda', 'E. Sánchez', 'Foto de Equipo', 'H. Lozano', 'U. Antuna', 'S. Giménez', 'H. Martín', 'R. Jiménez', 'J. Quiñones', 'C. Huerta'],
-    'Estados Unidos': ['', 'Escudo US Soccer', 'M. Turner', 'E. Horvath', 'S. Dest', 'C. Richards', 'T. Ream', 'A. Robinson', 'W. McKennie', 'Y. Musah', 'T. Adams', 'G. Reyna', 'C. Pulisic', 'Foto de Equipo', 'T. Weah', 'F. Balogun', 'R. Pepi', 'J. Sargent', 'B. Aaronson', 'M. Tillman', 'J. Scally'],
-    'Curazao': ["", "Escudo Curazao", "E. Ramirez", "D. Zwalua", "J. Hooi", "C. Kwidama", "K. Pinas", "G. Marchena", "E. Kuwas", "G. Suk", "L. Fer", "S. Martha", "J. Klok", "Foto de Equipo", "J. Bonevacia", "F. Bakkali", "E. Flemming", "R. Sadó", "C. Bermúdez", "S. Adó", "S. Wilnis"],
-    'Haití': ["", "Escudo Haití", "J.R. Guzón", "C. Labrosse", "C. Noel", "O. Gerenoc", "O. Pierre", "E. Zéphirin", "J. Pierre", "D. Étienne", "S. Dumé", "K. Bien-Aimé", "R. Metayer", "Foto de Equipo", "J. Metayer", "R. Borgella", "K. Jean", "N. Geffrard", "F. Cantave", "K. Antoine", "A. Germain"],
-    'Panamá': ["", "Escudo FEPAFUT", "O. Mosquera", "L. Mejía", "A. Andrade", "F. Escobar", "J. Córdoba", "M. Murillo", "E. Davis", "A. Carrasquilla", "C. Martínez", "A. Godoy", "J. Welch", "Foto de Equipo", "E. Bárcenas", "I. Díaz", "J. Rodríguez", "J. Fajardo", "C. Waterman", "E. Guerrero", "I. Anderson"],
-    'Argelia': ["", "Escudo FAF", "A. Mandrea", "R. Mbolhi", "R. Bensebaini", "A. Mandi", "R. Aït-Nouri", "Y. Atal", "M. Tougai", "I. Bennacer", "N. Bentaleb", "H. Aouar", "R. Zerrouki", "Foto de Equipo", "F. Chaïbi", "R. Mahrez", "Y. Belaïli", "A. Ounas", "I. Slimani", "B. Bounedjah", "M. Amoura"],
-    'Cabo Verde': ["", "Escudo Cabo Verde", "Z. Varela", "M. Tavares", "J. Ramos", "A. Borges", "R. Fernandes", "D. Almeida", "C. Costa", "E. Andrade", "P. Medina", "J. Lopes", "G. Benchimol", "Foto de Equipo", "D. Tavares", "E. Tavares", "E. Benchimol", "R. Silva", "H. Santos", "N. Varela", "R. Gomes"],
-    'RD Congo': ["", "Escudo RD Congo", "O. Kiassumbua", "J. Mpasi", "G. Ngadeu-Ngadjui", "B. Batubinsika", "D. Lebo Lebo", "P. Bongonda", "A. Mbemba", "Y. Bolasie", "C. Makiese", "W. Bope Lobota", "O. Tshikeba", "Foto de Equipo", "M. Tisserand", "S. Kakuta", "H. Kafumbe", "D. Kamara", "C. Masuaku", "A. Diata", "C. Luyindama"],
-    'Costa de Marfil': ["", "Escudo FIF", "Y. Fofana", "C. Folly", "E. Ndicka", "O. Kossounou", "W. Boly", "S. Aurier", "G. Konan", "F. Kessié", "S. Fofana", "I. Sangaré", "J. Seri", "Foto de Equipo", "S. Adingra", "J. Boga", "N. Pépé", "M. Gradel", "S. Haller", "C. Kouamé", "O. Diakité"],
-    'Egipto': ["", "Escudo EFA", "M. El Shenawy", "G. Gabaski", "A. Hegazi", "M. Abdelmonem", "A. Gabr", "M. Hany", "A. Fotouh", "M. Elneny", "M. Attia", "E. Ashour", "Zizo", "Foto de Equipo", "M. Salah", "M. Trezeguet", "O. Marmoush", "M. Fathi", "M. Mohamed", "Kahraba", "A. Rayan"],
-    'Ghana': ["", "Escudo Ghana", "L. Ati-Zigi", "J. Mensah", "D. Amartey", "A. Djiku", "B. Mensah", "T. Lamptey", "R. Baba", "T. Partey", "M. Kudus", "B. Ayew", "S. Sulemana", "Foto de Equipo", "J. Ayew", "J. Paintsil", "O. Afena-Gyan", "A. Issahaku", "E. Caleb Ekuban", "I. Dawuni", "A. Semenyo"],
-    'Marruecos': ["", "Escudo FRMF", "Y. Bounou", "M. Mohamedi", "R. Saïss", "N. Aguerd", "A. Hakimi", "N. Mazraoui", "Y. Attiyat Allah", "S. Amrabat", "A. Ounahi", "S. Amallah", "B. El Khannouss", "Foto de Equipo", "H. Ziyech", "S. Boufal", "A. Adli", "Y. En-Nesyri", "A. El Kaabi", "A. Ezzalzouli", "B. Diaz"],
-    'Senegal': ["", "Escudo FSF", "E. Mendy", "S. Dieng", "K. Koulibaly", "A. Diallo", "M. Niakhaté", "Y. Sabaly", "F. Ballo-Touré", "I. Gueye", "P. Sarr", "N. Mendy", "L. Camara", "Foto de Equipo", "P. Ciss", "S. Mané", "I. Sarr", "H. Diallo", "N. Jackson", "I. Ndiaye", "B. Dia"],
-    'Sudáfrica': ["", "Escudo Sudáfrica", "R. Williams", "B. Petersen", "T. Xulu", "S. Mvala", "S. Modiba", "N. Mobbie", "G. Mashele", "B. Zungu", "T. Maart", "K. Dolly", "E. Zwane", "Foto de Equipo", "T. Hlongwane", "L. Foster", "T. Lebogang", "P. Sekgota", "I. Safranko", "L. Brockie", "M. Jiyane"],
-    'Túnez': ["", "Escudo FTF", "A. Dahmen", "B. Ben Said", "M. Talbi", "Y. Meriah", "A. Abdi", "W. Kechrida", "O. Haddadi", "E. Skhiri", "A. Laïdouni", "M. Ben Romdhane", "H. Mejbri", "Foto de Equipo", "N. Sliti", "Y. Msakni", "E. Achouri", "A. Ben Slimane", "S. Jaziri", "T. Khenissi", "H. Rafia"],
-    'Australia': ["", "Escudo FA", "M. Ryan", "J. Gauci", "H. Souttar", "K. Rowles", "C. Burgess", "N. Atkinson", "A. Behich", "J. Irvine", "K. Baccus", "C. Metcalfe", "R. McGree", "Foto de Equipo", "A. Hrustic", "M. Boyle", "C. Goodwin", "S. Silvera", "M. Duke", "K. Yengi", "J. Maclaren"],
-    'Irak': ["", "Escudo Irak", "J. Kassid", "M. Hameed", "M. Al-Mawas", "A. Hamza", "A. Mezher", "S. Mahdi", "A. Al-Hamdani", "A. Adnan", "K. Al-Rashid", "D. Al-Rubaie", "A. Fadhel", "Foto de Equipo", "A. Hassan", "M. Al-Tamari", "A. Al-Musawi", "O. Khribit", "Y. Jabbar", "N. Karim", "A. Al-Jubouri"],
-    'Irán': ["", "Escudo FFIRI", "A. Beiranvand", "S. Niazmand", "S. Azmoun", "M. Taremi", "A. Jahanbakhsh", "S. Ghoddos", "S. Ezatolahi", "A. Gholizadeh", "R. Rezaeian", "E. Hajsafi", "M. Mohammadi", "Foto de Equipo", "H. Kanani", "S. Khalilzadeh", "M. Hosseini", "A. Noorafkan", "O. Noorafkan", "M. Mohebi", "M. Torabi"],
-    'Japón': ["", "Escudo JFA", "Z. Suzuki", "D. Maekawa", "T. Tomiyasu", "K. Itakura", "H. Ito", "Y. Sugawara", "S. Taniguchi", "W. Endo", "H. Morita", "R. Hatate", "T. Minamino", "Foto de Equipo", "D. Kamada", "T. Kubo", "J. Ito", "K. Mitoma", "R. Doan", "A. Ueda", "T. Asano"],
-    'Jordania': ["", "Escudo Jordania", "M. Shtiwi", "Y. Abu Layla", "Y. Nasib", "E. Bani Yaseen", "O. Al-Douri", "B. Dabbas", "A. Al-Tamari", "M. Suleiman", "B. Alskafi", "M. Abu Zema", "H. Musa", "Foto de Equipo", "O. Hani", "M. Musa", "A. Dardour", "H. Bani Attiyeh", "A. Khader", "Z. Al-Rawabdeh", "H. Shelbaieh"],
-    'Corea del Sur': ["", "Escudo KFA", "J. Hyeon-woo", "S. Bum-keun", "K. Min-jae", "J. Seung-hyun", "K. Young-gwon", "S. Young-woo", "K. Jin-su", "H. In-beom", "P. Yong-woo", "L. Kang-in", "L. Jae-sung", "Foto de Equipo", "J. Woo-young", "S. Heung-min", "H. Hee-chan", "C. Gue-sung", "O. Hyeon-gyu", "J. Min-kyu", "Y. Sang-ho"],
-    'Qatar': ["", "Escudo QFA", "M. Barsham", "S. Al Sheeb", "B. Al-Rawi", "T. Salman", "A. Mukhtar", "P. Miguel", "H. Al Amin", "A. Hatem", "M. Waad", "A. Assadalla", "A. Fatehi", "Foto de Equipo", "J. Gaber", "A. Afif", "H. Al-Haydos", "A. Ali", "Y. Abdurisag", "K. Muneer", "A. Alaaeldin"],
-    'Arabia Saudita': ["", "Escudo SAFF", "M. Al-Owais", "N. Al-Aqidi", "A. Al-Bulaihi", "H. Tambakti", "A. Lajami", "S. Abdulhamid", "Y. Al-Shahrani", "M. Kanno", "A. Al-Malki", "N. Al-Dawsari", "S. Al-Najei", "Foto de Equipo", "S. Al-Dawsari", "A. Ghareeb", "F. Al-Muwallad", "S. Al-Shehri", "F. Al-Buraikan", "A. Radif", "M. Maran"],
-    'Uzbekistán': ["", "Escudo Uzbekistán", "U. Nishonov", "A. Abdurakhimov", "S. Sayfiev", "O. Temur", "O. Komilov", "S. Ergashev", "D. Khamdamov", "J. Tursunov", "J. Hamidov", "A. Shomurodov", "S. Toshev", "Foto de Equipo", "I. Kobilov", "D. Suyunov", "U. Alijonov", "E. Shomurodov", "B. Nazarov", "A. Ismoilov", "R. Dadaev"],
-    'Nueva Zelanda': ["", "Escudo NZF", "O. Sail", "M. Crocombe", "C. Cacace", "T. Smith", "M. Boxall", "T. Payne", "B. Tuiloma", "M. Stamenic", "J. Bell", "S. Singh", "M. Garbett", "Foto de Equipo", "C. Lewis", "B. Waine", "C. Wood", "K. Barbarouses", "A. Rufer", "E. Just", "M. Mata"],
-}
-
 def get_player_name(team, sticker_num):
-    # sticker_num is 1 to 20; array index = sticker_num directly
-    # [0]=ignored, [1]=Escudo, [2-12]=jugadores, [13]=Foto de Equipo, [14-20]=jugadores
+    # sticker_num is 1 to 20
     if team in REAL_PLAYERS:
         arr = REAL_PLAYERS[team]
-        if sticker_num < len(arr):
-            return arr[sticker_num]
-        return ""
+        if sticker_num == 1: return arr[1]  # Escudo
+        if sticker_num == 13: return arr[0] # Foto de Equipo
+        if sticker_num < 13: 
+            return arr[sticker_num] if sticker_num < len(arr) else ""
+        return arr[sticker_num - 1] if (sticker_num - 1) < len(arr) else ""
+    
+    # Procedural generation for teams not fully mapped
     if sticker_num == 1: return 'Escudo'
     if sticker_num == 13: return 'Foto de Equipo'
-    return ""
+    return "" # No more "Jugador X" labels
 
 build_stickers_list()
 
@@ -707,20 +655,6 @@ def rsvp_juntada(juntada_id):
     conn.close()
     return jsonify({'success': True})
 
-
-@app.route('/api/juntadas/<int:juntada_id>', methods=['DELETE'])
-def delete_juntada(juntada_id):
-    if 'user_id' not in session:
-        return jsonify({'error': 'No autenticado'}), 401
-    if session.get('email') != ADMIN_EMAIL:
-        return jsonify({'error': 'Sin permisos'}), 403
-    conn = get_db()
-    conn.execute('DELETE FROM juntada_rsvp WHERE juntada_id = ?', (juntada_id,))
-    conn.execute('DELETE FROM juntadas WHERE id = ?', (juntada_id,))
-    conn.commit()
-    conn.close()
-    return jsonify({'success': True})
-
 @app.route('/api/session', methods=['GET'])
 def get_session():
     if 'user_id' not in session:
@@ -735,8 +669,7 @@ def get_session():
     })
 
 if __name__ == '__main__':
+    init_db()
     print("Figuritas del Mundial 2026 corriendo en http://localhost:5000")
     app.run(debug=True, host='0.0.0.0', port=5000)
 
-# Inicializar DB siempre (tanto con gunicorn como con python app.py)
-init_db()

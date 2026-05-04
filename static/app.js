@@ -69,10 +69,10 @@ async function loadStickers() {
 }
 
 function updateStats() {
-    const tengo = Object.values(MY_STICKERS).filter(s => s.estado === 'tengo').length;
-    const falta = Object.values(MY_STICKERS).filter(s => s.estado === 'me_falta').length;
     const rep = Object.values(MY_STICKERS).filter(s => s.estado === 'repetida').length;
-    const uniqueOwned = tengo + rep;
+    const tengo = Object.values(MY_STICKERS).filter(s => s.estado === 'tengo').length + rep;
+    const falta = Object.values(MY_STICKERS).filter(s => s.estado === 'me_falta').length;
+    const uniqueOwned = tengo;
     const total = ALL_STICKERS.length;
     const perc = total > 0 ? Math.round((uniqueOwned / total) * 100) : 0;
 
@@ -115,10 +115,10 @@ function renderStickers() {
         const myS = MY_STICKERS[s.id];
         const estado = myS ? myS.estado : null;
         const cantLabel = (estado === 'repetida' && myS?.cantidad > 1) ? ` x${myS.cantidad}` : '';
-        const displayName = s.nombre;
+        const displayName = s.id;
         return `<div class="sticker-card ${estado || ''}" id="sc-${s.id}" onclick="toggleStickerMenu('${s.id}', event)">
             <div class="sticker-name">${displayName}</div>
-            ${estado ? `<div class="sticker-estado">${({tengo:'✅ Tengo',me_falta:'❌ Me falta',repetida:'🔄 Repetida'})[estado]}${cantLabel}</div>` : '<div class="sticker-estado" style="color:#64748b">Sin marcar</div>'}
+            ${estado ? `<div class="sticker-estado">${estado === 'repetida' ? '✅ Tengo + 🔄' + cantLabel : ({tengo:'✅ Tengo',me_falta:'❌ Me falta'})[estado]}</div>` : '<div class="sticker-estado" style="color:#64748b">Sin marcar</div>'}
             <div class="sticker-menu" id="menu-${s.id}">
                 <button onclick="event.stopPropagation();setStickerState('${s.id}','tengo')">✅ Tengo</button>
                 <button onclick="event.stopPropagation();setStickerState('${s.id}','me_falta')">❌ Me falta</button>
@@ -159,43 +159,54 @@ function setFilter(f, btn) {
 }
 
 async function copyStickerList() {
-    const search = (document.getElementById('sticker-search')?.value || '').toLowerCase();
-    
-    // Logic: 
-    // - "Faltan": Everything NOT marked as 'tengo' or 'repetida'
-    // - "Tengo": Everything marked as 'tengo' or 'repetida'
-    
-    let filtered;
-    let title;
-    
-    if (currentFilter === 'me_falta') {
-        filtered = ALL_STICKERS.filter(s => {
-            const est = MY_STICKERS[s.id]?.estado;
-            return est !== 'tengo' && est !== 'repetida';
-        });
-        title = "ME FALTAN";
-    } else if (currentFilter === 'tengo' || currentFilter === 'repetida') {
-        filtered = ALL_STICKERS.filter(s => {
+    // Mostrar modal para elegir qué lista copiar
+    const existing = document.getElementById('copy-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'copy-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;';
+    modal.innerHTML = `
+        <div style="background:var(--card);border-radius:16px;padding:2rem;min-width:280px;display:flex;flex-direction:column;gap:1rem;box-shadow:0 8px 32px rgba(0,0,0,0.4)">
+            <h3 style="margin:0;font-size:1.1rem">📋 ¿Qué lista querés copiar?</h3>
+            <button onclick="doCopy('tengo')" style="padding:10px;border-radius:8px;border:none;background:var(--accent);color:white;cursor:pointer;font-size:0.95rem">✅ Las que tengo (+ repetidas)</button>
+            <button onclick="doCopy('me_falta')" style="padding:10px;border-radius:8px;border:none;background:#ef4444;color:white;cursor:pointer;font-size:0.95rem">❌ Las que me faltan</button>
+            <button onclick="doCopy('repetida')" style="padding:10px;border-radius:8px;border:none;background:#8b5cf6;color:white;cursor:pointer;font-size:0.95rem">🔄 Solo mis repetidas</button>
+            <button onclick="doCopy('todos')" style="padding:10px;border-radius:8px;border:none;background:var(--card-hover);color:var(--text);cursor:pointer;font-size:0.95rem">📋 Lista completa</button>
+            <button onclick="document.getElementById('copy-modal').remove()" style="padding:8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--text2);cursor:pointer">Cancelar</button>
+        </div>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', e => { if (e.target === modal) modal.remove(); });
+}
+
+async function doCopy(tipo) {
+    document.getElementById('copy-modal')?.remove();
+    let lista, titulo;
+    if (tipo === 'tengo') {
+        lista = ALL_STICKERS.filter(s => {
             const est = MY_STICKERS[s.id]?.estado;
             return est === 'tengo' || est === 'repetida';
         });
-        title = "MIS FIGURITAS (Tengo + Repetidas)";
+        titulo = 'TENGO';
+    } else if (tipo === 'me_falta') {
+        lista = ALL_STICKERS.filter(s => {
+            const est = MY_STICKERS[s.id]?.estado;
+            return est !== 'tengo' && est !== 'repetida';
+        });
+        titulo = 'ME FALTAN';
+    } else if (tipo === 'repetida') {
+        lista = ALL_STICKERS.filter(s => MY_STICKERS[s.id]?.estado === 'repetida');
+        titulo = 'REPETIDAS';
     } else {
-        filtered = ALL_STICKERS;
-        title = "LISTA COMPLETA";
+        lista = ALL_STICKERS;
+        titulo = 'LISTA COMPLETA';
     }
-
-    if (search) {
-        filtered = filtered.filter(s => s.id.toLowerCase().includes(search) || s.nombre.toLowerCase().includes(search));
-    }
-
-    const text = title + ":\n" + filtered.map(s => s.id).join(', ');
-
+    const text = titulo + ':\n' + lista.map(s => s.id).join(', ');
     try {
         await navigator.clipboard.writeText(text);
-        alert('¡Lista copiada al portapapeles!');
+        alert(`✅ Lista "${titulo}" copiada (${lista.length} figuritas)`);
     } catch(e) {
-        alert('Error al copiar. Por favor, selecciona y copia manualmente.');
+        alert('Error al copiar.');
     }
 }
 
@@ -215,7 +226,7 @@ async function setStickerState(id, estado, cantidad = 1) {
 function setStickerRepeat(id) {
     const cant = prompt('¿Cuántas repetidas tenés?', '2');
     if (!cant) return;
-    setStickerState(id, 'repetida', parseInt(cant) || 1);
+    setStickerState(id, 'repetida', parseInt(cant) || 2);
 }
 
 // ── Users & PMs ──────────────────────────────────────────────────────────────
@@ -292,7 +303,7 @@ function showUserModal(userId) {
                 <div class="panel-title" style="color:var(--accent2)">✅ Tiene (${tengo.length})</div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">${tengo.map(s=>{
                     const fullS = ALL_STICKERS.find(as => as.id === s.sticker_id);
-                    const name = fullS ? (fullS.nombre.split(' - ')[1] || fullS.nombre) : s.sticker_id;
+                    const name = s.sticker_id;
                     return `<span class="extra-chip" style="background:rgba(16,185,129,0.15);border-color:rgba(16,185,129,0.4);color:var(--accent2)">${name}</span>`;
                 }).join('')||'<span style="color:var(--text2);font-size:0.8rem">Ninguna</span>'}</div>
             </div>
@@ -300,7 +311,7 @@ function showUserModal(userId) {
                 <div class="panel-title" style="color:var(--red)">❌ Le faltan (${falta.length})</div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">${falta.map(s=>{
                     const fullS = ALL_STICKERS.find(as => as.id === s.sticker_id);
-                    const name = fullS ? (fullS.nombre.split(' - ')[1] || fullS.nombre) : s.sticker_id;
+                    const name = s.sticker_id;
                     return `<span class="extra-chip" style="background:rgba(239,68,68,0.15);border-color:rgba(239,68,68,0.4);color:var(--red)">${name}</span>`;
                 }).join('')||'<span style="color:var(--text2);font-size:0.8rem">Ninguna</span>'}</div>
             </div>
@@ -308,7 +319,7 @@ function showUserModal(userId) {
                 <div class="panel-title" style="color:var(--accent3)">🔄 Repetidas (${rep.length})</div>
                 <div style="display:flex;flex-wrap:wrap;gap:4px">${rep.map(s=>{
                     const fullS = ALL_STICKERS.find(as => as.id === s.sticker_id);
-                    const name = fullS ? (fullS.nombre.split(' - ')[1] || fullS.nombre) : s.sticker_id;
+                    const name = s.sticker_id;
                     return `<span class="extra-chip" style="background:rgba(59,130,246,0.15);border-color:rgba(59,130,246,0.4);color:var(--accent3)">${name} ×${s.cantidad}</span>`;
                 }).join('')||'<span style="color:var(--text2);font-size:0.8rem">Ninguna</span>'}</div>
             </div>
@@ -575,6 +586,12 @@ async function loadJuntadas() {
             </div>
         </div>`;
     }).join('');
+}
+
+async function deleteJuntada(id) {
+    if (!confirm('¿Borrar esta juntada?')) return;
+    await fetch(`/api/juntadas/${id}`, { method: 'DELETE' });
+    loadJuntadas();
 }
 
 async function rsvpJuntada(id, currentlyGoing) {
