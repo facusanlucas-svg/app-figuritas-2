@@ -571,6 +571,7 @@ async function loadJuntadas() {
                 <button class="btn-rsvp ${isGoing?'going':'not-going'}" onclick="rsvpJuntada(${j.id}, ${isGoing})">
                     ${isGoing ? '✅ Voy' : '🤔 ¿Voy?'}
                 </button>
+                ${IS_ADMIN ? `<button onclick="deleteJuntada(${j.id})" style="background:var(--red,#ef4444);color:white;border:none;padding:6px 12px;border-radius:8px;cursor:pointer;font-size:0.8rem">🗑️ Borrar</button>` : ''}
             </div>
         </div>`;
     }).join('');

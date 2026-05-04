@@ -198,11 +198,18 @@
     </div>
 </div>
 
-<script src="{{ url_for('static', filename='app.js') }}?v=123"></script>
+<script src="{{ url_for('static', filename='app.js') }}?v=125"></script>
 <script>
     const IS_ADMIN = {{ 'true' if is_admin else 'false' }};
     const MY_LOTE = "{{ lote }}";
     const MY_NAME = "{{ nombre }}";
+
+    async function deleteJuntada(id) {
+        if (!confirm('¿Borrar esta juntada?')) return;
+        await fetch(`/api/juntadas/${id}`, { method: 'DELETE' });
+        loadJuntadas();
+    }
+
     initApp();
 </script>
 </body>

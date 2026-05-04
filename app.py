@@ -707,6 +707,20 @@ def rsvp_juntada(juntada_id):
     conn.close()
     return jsonify({'success': True})
 
+
+@app.route('/api/juntadas/<int:juntada_id>', methods=['DELETE'])
+def delete_juntada(juntada_id):
+    if 'user_id' not in session:
+        return jsonify({'error': 'No autenticado'}), 401
+    if session.get('email') != ADMIN_EMAIL:
+        return jsonify({'error': 'Sin permisos'}), 403
+    conn = get_db()
+    conn.execute('DELETE FROM juntada_rsvp WHERE juntada_id = ?', (juntada_id,))
+    conn.execute('DELETE FROM juntadas WHERE id = ?', (juntada_id,))
+    conn.commit()
+    conn.close()
+    return jsonify({'success': True})
+
 @app.route('/api/session', methods=['GET'])
 def get_session():
     if 'user_id' not in session:
